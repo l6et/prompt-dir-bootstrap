@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/prompts_common.sh
+source "$SCRIPT_DIR/../lib/prompts_common.sh"
+
+target=${1:-${PROMPTS_DIR:-prompts}}
+prompts_need_dir "$target"
+
+printf '{\n'
+printf '  "generated_by": "prompts-manifest",\n'
+printf '  "prompts": [\n'
+
+first=1
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  base=${file#"$target"/}
+  bytes=$(wc -c < "$file" | tr -d ' ')
+  lines=$(wc -l < "$file" | tr -d ' ')
+  if command -v sha256sum >/dev/null 2>&1; then
+    hash=$(sha256sum "$file" | cut -d ' ' -f1)
+  else
+    hash=unavailable
+  fi
+  if [ "$first" -eq 1 ]; then
+    first=0
+  else
+    printf ',\n'
+  fi
+  printf '    {"file": "%s", "bytes": %s, "lines": %s, "sha256": "%s"}' \
+    "$base" "$bytes" "$lines" "$hash"
+done < <(find "$target" -type f -name '*.prompt.md' | LC_ALL=C sort)
+
+printf '\n  ]\n'
+printf '}\n'
