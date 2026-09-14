@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/prompts_common.sh
+source "$SCRIPT_DIR/../lib/prompts_common.sh"
+
+usage() {
+  cat <<'USAGE'
+Usage: prompts-init [--dir DIR] [--force]
+
+Create a prompts directory with a starter prompt and manifest.
+USAGE
+}
+
+target=${PROMPTS_DIR:-prompts}
+force=0
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --dir)
+      [ "$#" -ge 2 ] || prompts_die "--dir needs a value"
+      target=$2
+      shift 2
+      ;;
+    --force)
+      force=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      prompts_die "unknown option: $1"
+      ;;
+  esac
+done
+
+case "$target" in
+  ""|/*|..|../*|*/../*|*/..)
+    prompts_die "use a relative directory inside the repo"
+    ;;
+esac
+
+mkdir -p -- "$target"
+prompt_file="$target/sqlite-backups.prompt.md"
+
+if [ -e "$prompt_file" ] && [ "$force" -ne 1 ]; then
+  printf 'keeping existing %s\n' "$prompt_file"
+else
+  cat > "$prompt_file" <<'PROMPT'
+# SQLite backup review
+
+## Context
+
+A small service keeps its state in a single SQLite database. The backup job
+runs every night and writes a compressed copy to local disk.
+
+## Task
+
+List the backup failure modes and propose a short checklist that confirms the
+copy is readable before the old backup is removed.
+PROMPT
+  printf 'wrote %s\n' "$prompt_file"
+fi
+
+manifest_file="$target/manifest.json"
+"$SCRIPT_DIR/prompts-manifest" "$target" > "$manifest_file"
+printf 'wrote %s\n' "$manifest_file"
+printf 'next: %s\n' "$SCRIPT_DIR/prompts-lint $target"
