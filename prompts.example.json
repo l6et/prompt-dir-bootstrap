@@ -1,0 +1,11 @@
+{
+  "generated_by": "prompts-manifest",
+  "prompts": [
+    {
+      "file": "sqlite-backups.prompt.md",
+      "bytes": 281,
+      "lines": 12,
+      "sha256": "8c0f0c0e8c0f0c0e8c0f0c0e8c0f0c0e8c0f0c0e8c0f0c0e8c0f0c0e8c0f0c0e"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+[init]
+default_dir = "prompts"
+force = false
+sample_prompt = "sqlite-backups"
+
+[lint]
+required_sections = ["Context", "Task"]
+min_bytes = 40
+
+[manifest]
+include_hash = true
+sort = "path"
